@@ -11,6 +11,12 @@ classDiagram
         +draw(ctx) void
     }
     class Ball {
+        +number radius
+        +number speed
+        +number vx
+        +number vy
+        +boolean launched
+        +launch() void
         +update(dt) void
         +draw(ctx) void
     }
@@ -67,6 +73,8 @@ classDiagram
         +get(row, col) Brick
         +activeBricks() Brick[]
         +neighbours(row, col) Brick[]
+        +update(dt) void
+        +draw(ctx) void
         +isCleared() boolean
     }
 
@@ -74,6 +82,7 @@ classDiagram
     Entity <|-- PowerUp
     Entity <|-- Paddle
     Entity <|-- Brick
+    Entity <|-- BrickGrid
     Brick <|-- NormalBrick
     Brick <|-- StrongBrick
     Brick <|-- UnbreakableBrick
@@ -84,5 +93,5 @@ classDiagram
 
 A subclass lists a method only where it overrides or adds one. "Abstract" is a
 convention here: JavaScript has no such keyword, and the game never creates a
-plain `Entity` or `Brick`. `Ball` (Deseree) and `PowerUp` (Emmanuel) show only
-the methods agreed in `INTERFACES.md`; their owners can add the rest.
+plain `Entity` or `Brick`. `Ball` (Deseree) shows only its main members.
+`PowerUp` (Emmanuel) shows only the methods agreed in `INTERFACES.md`.
