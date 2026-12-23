@@ -1,0 +1,11 @@
+{
+  "name": "brick-breaker-group-46",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Programming Paradigms Project 46: event-driven brick-breaker with OO entities",
+  "scripts": {
+    "test": "node --test",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=tests/**"
+  }
+}
