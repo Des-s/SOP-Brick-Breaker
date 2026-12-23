@@ -3,11 +3,16 @@
  * Owner: Nora Asiedu Boateng
  * @module BrickGrid
  */
+import { Entity } from './Entity.js';
 
-/** Holds the bricks of one level. An empty cell is simply not stored. */
-export class BrickGrid {
-  /** Create an empty grid. */
+/**
+ * Holds the bricks of one level. An empty cell is simply not stored.
+ * It is an Entity too, so the game loop can treat all the bricks as one object.
+ */
+export class BrickGrid extends Entity {
+  /** Create an empty grid. Each brick has its own position, so the grid sits at 0, 0. */
   constructor() {
+    super(0, 0);
     /** Maps a "row,col" key to the brick in that cell. */
     this.cells = new Map();
   }
@@ -57,6 +62,28 @@ export class BrickGrid {
       }
     }
     return found;
+  }
+
+  /**
+   * Update every brick still in play.
+   * @param {number} dt Time step in seconds.
+   * @returns {void}
+   */
+  update(dt) {
+    for (const brick of this.activeBricks()) {
+      brick.update(dt);
+    }
+  }
+
+  /**
+   * Draw every brick still in play. Each brick type draws itself its own way.
+   * @param {CanvasRenderingContext2D} ctx Canvas drawing context.
+   * @returns {void}
+   */
+  draw(ctx) {
+    for (const brick of this.activeBricks()) {
+      brick.draw(ctx);
+    }
   }
 
   /**

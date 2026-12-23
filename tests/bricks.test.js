@@ -1,5 +1,5 @@
 /**
- * Tests for the four brick types.
+ * Tests for Entity, Paddle, BrickGrid and the four brick types.
  * Owner: Nora Asiedu Boateng
  */
 import { test } from 'node:test';
@@ -62,6 +62,140 @@ function makeGrid(lines) {
   });
   return grid;
 }
+
+// ---- Entity ----
+
+test('Entity: starts active and update does nothing', () => {
+  const entity = new Entity(5, 6);
+  entity.update(1);
+  assert.deepEqual([entity.x, entity.y, entity.active], [5, 6, true]);
+});
+
+test('Entity: draw must be overridden', () => {
+  assert.throws(() => new Entity(0, 0).draw({}), /must implement draw/);
+});
+
+// ---- Paddle ----
+
+/**
+ * Make a 100 x 14 paddle with speed 400 in an 800-pixel-wide world.
+ * @param {number} x Left edge.
+ * @returns {Paddle}
+ */
+function makePaddle(x) {
+  return new Paddle(x, 560, 100, 14, 400, 800);
+}
+
+test('Paddle: follows its direction', () => {
+  const paddle = makePaddle(300);
+  paddle.direction = 1;
+  paddle.update(0.5);
+  assert.equal(paddle.x, 500);
+  paddle.direction = -1;
+  paddle.update(0.25);
+  assert.equal(paddle.x, 400);
+  paddle.direction = 0;
+  paddle.update(1);
+  assert.equal(paddle.x, 400);
+});
+
+test('Paddle: update stops at both walls', () => {
+  const paddle = makePaddle(300);
+  paddle.direction = -1;
+  paddle.update(10);
+  assert.equal(paddle.x, 0);
+  paddle.direction = 1;
+  paddle.update(10);
+  assert.equal(paddle.x, 700);
+});
+
+test('Paddle: moveTo centres the paddle and stops at both walls', () => {
+  const paddle = makePaddle(300);
+  paddle.moveTo(200);
+  assert.equal(paddle.x, 150);
+  paddle.moveTo(-50);
+  assert.equal(paddle.x, 0);
+  paddle.moveTo(900);
+  assert.equal(paddle.x, 700);
+});
+
+test('Paddle: a widened paddle is pushed back inside on update', () => {
+  const paddle = makePaddle(700);
+  paddle.w = 160;
+  paddle.update(0);
+  assert.equal(paddle.x, 640);
+});
+
+test('Paddle: rect and draw use the current position and size', () => {
+  const paddle = makePaddle(300);
+  assert.deepEqual(paddle.rect, { x: 300, y: 560, w: 100, h: 14 });
+  const calls = [];
+  paddle.draw({ fillRect: (...args) => calls.push(args) }); // stub canvas
+  assert.deepEqual(calls, [[300, 560, 100, 14]]);
+});
+
+// ---- BrickGrid ----
+
+/**
+ * Make a full 3 x 3 grid of normal bricks.
+ * @returns {BrickGrid}
+ */
+function makeFullGrid() {
+  const grid = new BrickGrid();
+  for (let row = 0; row < 3; row += 1) {
+    for (let col = 0; col < 3; col += 1) {
+      grid.add(new NormalBrick(col * 58, row * 24, 54, 20, row, col));
+    }
+  }
+  return grid;
+}
+
+test('BrickGrid: get finds a brick, or undefined for an empty cell', () => {
+  const grid = makeFullGrid();
+  const brick = grid.get(1, 2);
+  assert.deepEqual([brick.row, brick.col], [1, 2]);
+  assert.equal(grid.get(9, 9), undefined);
+});
+
+test('BrickGrid: neighbours are the 8 around the middle and 3 at a corner', () => {
+  const grid = makeFullGrid();
+  assert.equal(grid.neighbours(1, 1).length, 8);
+  assert.equal(grid.neighbours(1, 1).includes(grid.get(1, 1)), false);
+  assert.equal(grid.neighbours(0, 0).length, 3);
+});
+
+test('BrickGrid: inactive bricks are left out', () => {
+  const grid = makeFullGrid();
+  grid.get(0, 0).active = false;
+  assert.equal(grid.neighbours(1, 1).length, 7);
+  assert.equal(grid.activeBricks().length, 8);
+});
+
+test('BrickGrid: is cleared when only unbreakable bricks remain', () => {
+  const grid = new BrickGrid();
+  const normal = new NormalBrick(0, 0, 54, 20, 0, 0);
+  grid.add(normal);
+  grid.add(new UnbreakableBrick(58, 0, 54, 20, 0, 1));
+  assert.equal(grid.isCleared(), false);
+  normal.active = false;
+  assert.equal(grid.isCleared(), true);
+});
+
+test('BrickGrid: update and draw reach every active brick and skip destroyed ones', () => {
+  const grid = makeGrid(['NNN']);
+  grid.get(0, 1).active = false;
+  const updated = [];
+  for (const col of [0, 1, 2]) {
+    grid.get(0, col).update = (dt) => updated.push([col, dt]); // spy
+  }
+  grid.update(0.5);
+  assert.deepEqual(updated, [[0, 0.5], [2, 0.5]]);
+  const ctx = makeStubCtx();
+  grid.draw(ctx);
+  assert.deepEqual(ctx.calls, [['fillRect', 0, 0, 54, 20], ['fillRect', 116, 0, 54, 20]]);
+});
+
+// ---- Bricks ----
 
 test('NormalBrick: one hit destroys it and sends brickDestroyed', () => {
   const bus = makeStubBus();
