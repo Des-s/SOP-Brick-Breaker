@@ -67,6 +67,7 @@ test('one game can only be saved once', () => {
   assert.equal(table.entries.length, 1);
 });
 
+
 test('the table is still there after a reload', () => {
   const { table, finish, storage } = setUp();
   finish(80);
